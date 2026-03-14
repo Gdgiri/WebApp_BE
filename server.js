@@ -10,12 +10,12 @@ const app = express();
 const port = process.env.PORT || 6005;
 
 app.use(cors({
-  origin: [
-    "http://localhost:5173",
-    "https://worklywebapp.netlify.app"
-  ],
-  methods: ["GET","POST","PUT","DELETE"],
-  allowedHeaders: ["Content-Type"]
+    origin: [
+        "http://localhost:5173",
+        "https://worklywebapp.netlify.app"
+    ],
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    allowedHeaders: ["Content-Type"]
 }));
 app.use(express.json());
 
@@ -140,6 +140,47 @@ if (!fs.existsSync(dataDir)) {
             }
 
             res.json(data[index]);
+        } catch (e) {
+            res.status(500).json({ error: e.message });
+        }
+    });
+
+    // DELETE row
+    app.delete('/api/data/:id', async (req, res) => {
+        try {
+            const filename = req.query.file || 'data.csv';
+            const filePath = path.join(dataDir, filename);
+            const id = req.params.id;
+
+            let data, headers;
+            if (filename.endsWith('.csv')) {
+                const result = await readCSVData(filePath);
+                data = result.data;
+                headers = result.headers;
+            } else if (filename.endsWith('.xlsx')) {
+                const result = await readExcelData(filePath);
+                data = result.data;
+            } else {
+                return res.status(400).json({ error: 'Unsupported file type for deleting' });
+            }
+
+            const initialLength = data.length;
+            data = data.filter(row => {
+                const rowId = row.id || row['#'] || row.Code || row.code;
+                return String(rowId) !== String(id);
+            });
+
+            if (data.length === initialLength) {
+                return res.status(404).json({ error: 'Not found' });
+            }
+
+            if (filename.endsWith('.csv')) {
+                await writeCSVData(filePath, data, headers);
+            } else if (filename.endsWith('.xlsx')) {
+                await writeExcelData(filePath, data);
+            }
+
+            res.status(204).send();
         } catch (e) {
             res.status(500).json({ error: e.message });
         }
