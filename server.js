@@ -9,7 +9,14 @@ const { readExcelData, writeExcelData } = require('./utils/excel');
 const app = express();
 const port = process.env.PORT || 6005;
 
-app.use(cors());
+app.use(cors({
+  origin: [
+    "http://localhost:5173",
+    "https://worklywebapp.netlify.app"
+  ],
+  methods: ["GET","POST","PUT","DELETE"],
+  allowedHeaders: ["Content-Type"]
+}));
 app.use(express.json());
 
 const dataDir = path.join(__dirname, 'data');
